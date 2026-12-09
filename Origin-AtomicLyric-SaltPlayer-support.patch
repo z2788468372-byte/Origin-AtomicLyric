@@ -1,0 +1,119 @@
+--- a/README.en.md
++++ b/README.en.md
+@@ -124,7 +124,7 @@
+ - ABI: arm64-v8a
+ - Support: Android 15 and above
+ - Framework: LSPosed / libxposed API 102
+-- Music apps: Kugou Music, Kugou Lite, NetEase Cloud Music, QQ Music, Ximalaya and more (lyrics come from SuperLyric)
++- Music apps: Kugou Music, Kugou Lite, NetEase Cloud Music, QQ Music, Salt Player and more (lyrics come from SuperLyric)
+ 
+ Injection is limited to the `:island` process of `com.vivo.systemuiplugin`. Other ROMs and non-OriginOS devices are not supported.
+ 
+--- a/README.md
++++ b/README.md
+@@ -128,7 +128,7 @@
+ - 架构：arm64-v8a
+ - 支持：Android 15 及以上
+ - 框架：LSPosed / libxposed API 102
+-- 音乐 App：酷狗音乐、酷狗概念版、网易云音乐、QQ 音乐、喜马拉雅等（歌词由 SuperLyric 提供）
++- 音乐 App：酷狗音乐、酷狗概念版、网易云音乐、QQ 音乐、Salt Player（椒盐音乐）等（歌词由 SuperLyric 提供）
+ 
+ 注入目标固定为 `com.vivo.systemuiplugin` 的 `:island` 子进程；其他 ROM 或非 OriginOS 设备不在支持范围内。
+ 
+--- a/app/src/main/java/com/enddream/atomiclyric/Config.java
++++ b/app/src/main/java/com/enddream/atomiclyric/Config.java
+@@ -182,6 +182,7 @@
+ 
+     public static boolean isMusicPackage(String pkg) {
+         return "com.netease.cloudmusic".equals(pkg)
++                || "com.salt.music".equals(pkg)
+                 || "com.tencent.qqmusic".equals(pkg)
+                 || "com.kugou.android".equals(pkg)
+                 || "com.kugou.android.lite".equals(pkg)
+--- a/app/src/main/java/com/enddream/atomiclyric/MainActivity.kt
++++ b/app/src/main/java/com/enddream/atomiclyric/MainActivity.kt
+@@ -1687,6 +1687,7 @@
+     "com.netease.cloudmusic",
+     "com.tencent.qqmusic",
+     "com.kugou.android",
++    "com.salt.music",
+ )
+ 
+ private object XposedStatus {
+--- a/app/src/main/java/com/enddream/atomiclyric/RestartHelper.java
++++ b/app/src/main/java/com/enddream/atomiclyric/RestartHelper.java
+@@ -26,6 +26,7 @@
+             "com.tencent.qqmusic",
+             "com.kugou.android",
+             "com.kugou.android.lite",
++            "com.salt.music",
+             "com.android.mediacenter",
+             "com.bbk.iqoo.music",
+             "cn.kuwo.player",
+--- a/app/src/main/res/values/arrays.xml
++++ b/app/src/main/res/values/arrays.xml
+@@ -2,5 +2,6 @@
+ <resources>
+     <string-array name="xposedscope">
+         <item>com.vivo.systemuiplugin</item>
++        <item>com.salt.music</item>
+     </string-array>
+ </resources>
+--- a/app/src/main/resources/META-INF/xposed/scope.list
++++ b/app/src/main/resources/META-INF/xposed/scope.list
+@@ -1,6 +1,7 @@
+ com.vivo.systemuiplugin
+ com.vivo.musicwidgetmix
+ com.netease.cloudmusic
++com.salt.music
+ com.tencent.qqmusic
+ com.kugou.android
+ com.kugou.android.lite
+--- a/.github/workflows/android-build.yml
++++ b/.github/workflows/android-build.yml
+@@ -0,0 +1,45 @@
++name: Build SaltPlayer-compatible APK
++
++on:
++  workflow_dispatch:
++  push:
++    branches: [main, master]
++
++permissions:
++  contents: read
++
++jobs:
++  build:
++    runs-on: ubuntu-latest
++    steps:
++      - name: Check out source
++        uses: actions/checkout@v4
++
++      - name: Set up Java
++        uses: actions/setup-java@v4
++        with:
++          distribution: temurin
++          java-version: "21"
++
++      - name: Set up Android SDK
++        uses: android-actions/setup-android@v3
++
++      - name: Install Android SDK packages
++        run: |
++          yes | sdkmanager --licenses
++          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
++
++      - name: Set up Gradle 9.6.0
++        uses: gradle/actions/setup-gradle@v6
++        with:
++          gradle-version: "9.6.0"
++
++      - name: Build debug APK
++        run: gradle --no-daemon :app:assembleDebug
++
++      - name: Upload APK
++        uses: actions/upload-artifact@v4
++        with:
++          name: OriginAtomicLyric-SaltPlayer-debug
++          path: app/build/outputs/apk/debug/*.apk
++          if-no-files-found: error
