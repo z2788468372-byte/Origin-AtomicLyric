@@ -1,0 +1,44 @@
+name: SaltPlayer Support Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/saltplayer-support
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Apply SaltPlayer patch
+        run: git apply Origin-AtomicLyric-SaltPlayer-support.patch
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+
+      - name: Build APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaltPlayer-support-APK
+          path: app/build/outputs/apk/debug/*.apk
