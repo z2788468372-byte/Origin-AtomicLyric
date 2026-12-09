@@ -1,3 +1,4 @@
+
 name: SaltPlayer Support Build
 
 on:
@@ -19,11 +20,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: Accept Android SDK licenses and install packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
       - name: Check and apply SaltPlayer patch
         run: |
